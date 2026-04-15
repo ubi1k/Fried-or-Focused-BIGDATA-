@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fried or Focused (FOF)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Tahoma, Verdana, Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(255,255,255,0.95), rgba(255,255,255,0.25) 18%, transparent 35%),
+        linear-gradient(135deg, #ff8fd8 0%, #9fd7ff 38%, #c9b6ff 70%, #9fffd7 100%);
+      color: #1c1148;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .stars, .bubbles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .stars::before, .stars::after, .bubbles::before, .bubbles::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,0.9) 1.2px, transparent 1.8px),
+        radial-gradient(circle, rgba(255,255,255,0.55) 1px, transparent 1.7px);
+      background-size: 120px 120px, 170px 170px;
+      background-position: 10px 10px, 50px 70px;
+      opacity: 0.55;
+    }
+    .bubbles::before {
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(255,255,255,0.5) 0 22px, transparent 24px),
+        radial-gradient(circle at 75% 20%, rgba(255,255,255,0.32) 0 18px, transparent 20px),
+        radial-gradient(circle at 70% 75%, rgba(255,255,255,0.3) 0 30px, transparent 32px),
+        radial-gradient(circle at 10% 80%, rgba(255,255,255,0.25) 0 26px, transparent 28px);
+      background-repeat: no-repeat;
+      opacity: 0.75;
+    }
+    .screen {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: none;
+      padding: 24px;
+      align-items: center;
+      justify-content: center;
+    }
+    .screen.active { display: flex; }
+    .window {
+      width: 100%;
+      max-width: 1060px;
+      background: rgba(255,255,255,0.78);
+      border: 3px solid rgba(255,255,255,0.95);
+      box-shadow:
+        0 0 0 3px #6e44ff,
+        0 18px 40px rgba(65, 22, 128, 0.28),
+        inset 0 0 20px rgba(255,255,255,0.7);
+      border-radius: 24px;
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+    }
+    .title-bar {
+      background: linear-gradient(90deg, #7237ff, #ff5fb2 45%, #4ec5ff 100%);
+      color: #fff;
+      padding: 12px 18px;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-transform: uppercase;
+      border-bottom: 2px solid rgba(255,255,255,0.8);
+    }
+    .title-dots {
+      display: flex;
+      gap: 8px;
+    }
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.95);
+      border: 2px solid rgba(58,25,122,0.4);
+      box-shadow: inset 0 0 5px rgba(255,255,255,0.8);
+    }
+    .home-inner {
+      padding: 40px 34px 34px;
+      text-align: center;
+    }
+    .chip {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fff78a, #ffd0f4);
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(120, 70, 180, 0.18);
+      font-size: 12px;
+      font-weight: 800;
+      color: #5b2490;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .hero {
+      margin-top: 18px;
+      font-size: 52px;
+      font-weight: 900;
+      line-height: 1;
+      color: #4d208f;
+      text-shadow: 2px 2px 0 #fff, 5px 5px 0 rgba(255,255,255,0.35);
+    }
+    .subhero {
+      max-width: 760px;
+      margin: 16px auto 0;
+      font-size: 16px;
+      line-height: 1.7;
+      color: #45206f;
+      font-weight: 700;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 22px;
+      margin-top: 30px;
+      text-align: left;
+    }
+    .glass-card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.62));
+      border: 2px solid rgba(255,255,255,0.9);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 10px 22px rgba(104, 60, 150, 0.14);
+    }
+    .glass-card h3 {
+      margin: 0 0 10px 0;
+      font-size: 20px;
+      color: #4a2087;
+    }
+    .glass-card p, .glass-card li {
+      color: #53366c;
+      font-weight: 700;
+      line-height: 1.65;
+      font-size: 14px;
+    }
+    .glass-card ul {
+      padding-left: 18px;
+      margin: 10px 0 0;
+    }
+    .home-actions {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 26px;
+    }
+    button {
+      border: none;
+      cursor: pointer;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      font-family: inherit;
+    }
+    button:hover { transform: translateY(-2px); }
+    .primary-btn {
+      padding: 15px 24px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #fff8af, #ffc4ef);
+      color: #5720a8;
+      border: 2px solid #fff;
+      box-shadow: 0 8px 16px rgba(115, 57, 179, 0.2);
+    }
+    .secondary-btn {
+      padding: 15px 22px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #dff4ff, #b7d4ff);
+      color: #233d9f;
+      border: 2px solid #fff;
+      box-shadow: 0 8px 16px rgba(56, 99, 186, 0.18);
+    }
+    .app-shell {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      min-height: 700px;
+    }
+    .left-pane, .right-pane { padding: 28px; }
+    .left-pane {
+      background: linear-gradient(180deg, rgba(255,255,255,0.72), rgba(255,245,255,0.54));
+      border-right: 2px solid rgba(255,255,255,0.85);
+    }
+    .right-pane {
+      background: linear-gradient(180deg, rgba(110,68,255,0.16), rgba(255,95,178,0.14), rgba(78,197,255,0.12));
+    }
+    .section-title {
+      font-size: 34px;
+      font-weight: 900;
+      margin: 4px 0 8px;
+      color: #4a2087;
+      text-shadow: 2px 2px 0 rgba(255,255,255,0.75);
+    }
+    .section-desc {
+      color: #594678;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.7;
+      margin-bottom: 22px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field.full { grid-column: span 2; }
+    label {
+      font-size: 13px;
+      color: #4b2977;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    input {
+      width: 100%;
+      padding: 13px 14px;
+      border: 2px solid #ffffff;
+      border-radius: 14px;
+      font-size: 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(245,242,255,0.98));
+      color: #34135f;
+      outline: none;
+      box-shadow: inset 0 0 10px rgba(131, 95, 192, 0.08);
+    }
+    input:focus {
+      border-color: #ffd2f3;
+      box-shadow: 0 0 0 4px rgba(255, 119, 210, 0.18);
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 22px;
+    }
+    .result-card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.82), rgba(255,255,255,0.58));
+      border: 2px solid rgba(255,255,255,0.92);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 10px 20px rgba(82, 50, 126, 0.12);
+    }
+    .panel-title {
+      font-size: 21px;
+      font-weight: 900;
+      color: #4a2087;
+    }
+    .panel-text {
+      font-size: 14px;
+      color: #5a4775;
+      line-height: 1.6;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .status-main {
+      margin-top: 18px;
+      font-size: 34px;
+      font-weight: 900;
+      color: #3d0f86;
+      text-shadow: 2px 2px 0 rgba(255,255,255,0.8);
+    }
+    .badge {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 900;
+      border: 2px solid rgba(255,255,255,0.9);
+      background: linear-gradient(180deg, #b6ffce, #89f2ad);
+      color: #135327;
+    }
+    .meter {
+      margin-top: 18px;
+      padding: 16px;
+      background: rgba(255,255,255,0.55);
+      border-radius: 18px;
+      border: 2px solid rgba(255,255,255,0.88);
+    }
+    .meter-bar {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.72);
+      overflow: hidden;
+      box-shadow: inset 0 0 8px rgba(104, 68, 160, 0.12);
+    }
+    .meter-fill {
+      height: 100%;
+      width: 26%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #7fffa0, #ffe76b, #ff7abf, #ff7a7a);
+      transition: width 0.3s ease;
+    }
+    .legend {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 9px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #694c8d;
+      text-transform: uppercase;
+    }
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .mini-card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.55));
+      border: 2px solid rgba(255,255,255,0.88);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .mini-label {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: #71538f;
+    }
+    .mini-value {
+      margin-top: 8px;
+      font-size: 20px;
+      font-weight: 900;
+      color: #431f7e;
+    }
+    .small-note {
+      margin-top: 16px;
+      font-size: 12px;
+      line-height: 1.65;
+      color: #69557f;
+      font-weight: 700;
+    }
+    .tech-strip {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .tech-pill {
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      background: rgba(255,255,255,0.72);
+      border: 2px solid rgba(255,255,255,0.95);
+      color: #5b288b;
+      box-shadow: 0 5px 12px rgba(110, 64, 167, 0.12);
+    }
+    @media (max-width: 920px) {
+      .hero-grid, .app-shell { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: span 1; }
+      .mini-grid { grid-template-columns: 1fr; }
+      .hero { font-size: 38px; }
+      .section-title { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="bubbles"></div>
+
+  <section id="homeScreen" class="screen active">
+    <div class="window">
+      <div class="title-bar">
+        <span>FOF.exe • Welcome Portal</span>
+        <div class="title-dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      </div>
+      <div class="home-inner">
+        <div class="chip">Big Data Mini Project • Predictive Demo</div>
+        <div class="hero">FRIED OR FOCUSED</div>
+        <p class="subhero">
+          A Y2K-style student burnout predictor that learns simple patterns from demo student data and predicts whether a student is focused, moderate-risk, or fully fried.
+        </p>
+
+        <div class="hero-grid">
+          <div class="glass-card">
+            <h3>What this project does</h3>
+            <p>
+              FOF takes student habit data like sleep, study hours, screen time, attendance, pending tasks, and stress level. It then uses a tiny predictive model trained on demo records to estimate burnout risk.
+            </p>
+          </div>
+          <div class="glass-card">
+            <h3>Why it fits Big Data</h3>
+            <ul>
+              <li>Uses a dataset instead of direct manual result calculation</li>
+              <li>Shows prediction based on learned patterns</li>
+              <li>Represents how student analytics can scale across many records</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="home-actions">
+          <button class="primary-btn" onclick="openAssessment()">Start FOF Assessment ✨</button>
+          <button class="secondary-btn" onclick="loadQuickDemoFromHome()">Quick Demo Preview</button>
+        </div>
+
+        <div class="tech-strip">
+          <div class="tech-pill">HTML</div>
+          <div class="tech-pill">CSS</div>
+          <div class="tech-pill">JavaScript</div>
+          <div class="tech-pill">Demo Dataset</div>
+          <div class="tech-pill">Predictive Model</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="appScreen" class="screen">
+    <div class="window">
+      <div class="title-bar">
+        <span>FOF.exe • Prediction Console</span>
+        <div class="title-dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      </div>
+      <div class="app-shell">
+        <div class="left-pane">
+          <div class="chip">Enter Student Data</div>
+          <div class="section-title">Take the FOF test</div>
+          <div class="section-desc">
+            Fill in the student details below. The app will send the values into the trained demo model and predict the likely burnout category.
+          </div>
+
+          <div class="grid">
+            <div class="field full">
+              <label for="studentName">Student Name</label>
+              <input type="text" id="studentName" placeholder="Optional" />
+            </div>
+            <div class="field">
+              <label for="studyHours">Study Hours / Day</label>
+              <input type="number" id="studyHours" placeholder="e.g. 6" min="0" max="24" />
+            </div>
+            <div class="field">
+              <label for="sleepHours">Sleep Hours / Day</label>
+              <input type="number" id="sleepHours" placeholder="e.g. 7" min="0" max="24" />
+            </div>
+            <div class="field">
+              <label for="screenTime">Screen Time / Day</label>
+              <input type="number" id="screenTime" placeholder="e.g. 5" min="0" max="24" />
+            </div>
+            <div class="field">
+              <label for="attendance">Attendance %</label>
+              <input type="number" id="attendance" placeholder="e.g. 82" min="0" max="100" />
+            </div>
+            <div class="field">
+              <label for="pendingTasks">Assignments Pending</label>
+              <input type="number" id="pendingTasks" placeholder="e.g. 3" min="0" max="20" />
+            </div>
+            <div class="field">
+              <label for="stressLevel">Stress Level (1–10)</label>
+              <input type="number" id="stressLevel" placeholder="e.g. 6" min="1" max="10" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="primary-btn" onclick="analyzeBurnout()">Predict Burnout</button>
+            <button class="secondary-btn" onclick="fillDemo()">Load Demo Input</button>
+            <button class="secondary-btn" onclick="resetForm()">Reset</button>
+            <button class="secondary-btn" onclick="goHome()">Back Home</button>
+          </div>
+        </div>
+
+        <div class="right-pane">
+          <div class="result-card">
+            <div class="panel-title">Prediction Panel</div>
+            <div class="panel-text" id="modelStatusText">
+              Model trained on 50 demo student records. Prediction is based on learned class averages from the dataset.
+            </div>
+
+            <div id="resultText" class="status-main">Focused ✅</div>
+            <div id="statusBadge" class="badge">Low Risk</div>
+
+            <div class="meter">
+              <div class="meter-bar">
+                <div id="meterFill" class="meter-fill"></div>
+              </div>
+              <div class="legend">
+                <span>Focused</span>
+                <span>Moderate</span>
+                <span>Fried</span>
+              </div>
+            </div>
+
+            <div id="explanation" class="small-note">
+              Enter student data and click Predict Burnout to run the demo predictive model.
+            </div>
+          </div>
+
+          <div class="mini-grid">
+            <div class="mini-card">
+              <div class="mini-label">Sleep Quality</div>
+              <div id="sleepQuality" class="mini-value">Good</div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-label">Workload</div>
+              <div id="workloadTag" class="mini-value">Normal</div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-label">Stress Zone</div>
+              <div id="stressZone" class="mini-value">Calm</div>
+            </div>
+          </div>
+
+          <div class="result-card" style="margin-top: 14px;">
+            <div class="panel-title">How the demo model learns</div>
+            <div class="small-note">
+              Step 1: load demo student dataset.<br>
+              Step 2: group records by burnout class.<br>
+              Step 3: learn average patterns for each class.<br>
+              Step 4: compare new student input against learned class profiles.<br>
+              Step 5: predict the nearest burnout category.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const demoDataset = [
+      {study_hours:8,sleep_hours:6,screen_time:7,attendance:72,pending_tasks:3,stress_level:4,burnout_risk:'Moderate'},
+      {study_hours:10,sleep_hours:5,screen_time:10,attendance:71,pending_tasks:4,stress_level:10,burnout_risk:'High'},
+      {study_hours:8,sleep_hours:5,screen_time:5,attendance:74,pending_tasks:3,stress_level:5,burnout_risk:'Moderate'},
+      {study_hours:7,sleep_hours:3,screen_time:9,attendance:51,pending_tasks:6,stress_level:8,burnout_risk:'High'},
+      {study_hours:2,sleep_hours:8,screen_time:3,attendance:83,pending_tasks:0,stress_level:1,burnout_risk:'Low'},
+      {study_hours:3,sleep_hours:8,screen_time:5,attendance:93,pending_tasks:0,stress_level:3,burnout_risk:'Low'},
+      {study_hours:9,sleep_hours:4,screen_time:8,attendance:72,pending_tasks:8,stress_level:8,burnout_risk:'High'},
+      {study_hours:4,sleep_hours:9,screen_time:3,attendance:94,pending_tasks:0,stress_level:2,burnout_risk:'Low'},
+      {study_hours:9,sleep_hours:4,screen_time:7,attendance:69,pending_tasks:8,stress_level:7,burnout_risk:'High'},
+      {study_hours:6,sleep_hours:7,screen_time:6,attendance:83,pending_tasks:4,stress_level:5,burnout_risk:'Moderate'},
+      {study_hours:11,sleep_hours:3,screen_time:7,attendance:64,pending_tasks:7,stress_level:8,burnout_risk:'High'},
+      {study_hours:2,sleep_hours:7,screen_time:3,attendance:91,pending_tasks:0,stress_level:2,burnout_risk:'Low'},
+      {study_hours:7,sleep_hours:7,screen_time:4,attendance:76,pending_tasks:3,stress_level:4,burnout_risk:'Moderate'},
+      {study_hours:8,sleep_hours:4,screen_time:6,attendance:52,pending_tasks:5,stress_level:10,burnout_risk:'High'},
+      {study_hours:6,sleep_hours:6,screen_time:7,attendance:81,pending_tasks:3,stress_level:4,burnout_risk:'Moderate'},
+      {study_hours:10,sleep_hours:4,screen_time:6,attendance:53,pending_tasks:4,stress_level:9,burnout_risk:'High'},
+      {study_hours:10,sleep_hours:4,screen_time:7,attendance:60,pending_tasks:8,stress_level:7,burnout_risk:'High'},
+      {study_hours:4,sleep_hours:7,screen_time:5,attendance:98,pending_tasks:0,stress_level:3,burnout_risk:'Low'},
+      {study_hours:6,sleep_hours:8,screen_time:5,attendance:88,pending_tasks:2,stress_level:2,burnout_risk:'Low'},
+      {study_hours:8,sleep_hours:3,screen_time:8,attendance:57,pending_tasks:5,stress_level:10,burnout_risk:'High'},
+      {study_hours:8,sleep_hours:5,screen_time:8,attendance:70,pending_tasks:4,stress_level:8,burnout_risk:'High'},
+      {study_hours:5,sleep_hours:7,screen_time:5,attendance:96,pending_tasks:2,stress_level:4,burnout_risk:'Low'},
+      {study_hours:7,sleep_hours:5,screen_time:6,attendance:78,pending_tasks:3,stress_level:6,burnout_risk:'Moderate'},
+      {study_hours:5,sleep_hours:8,screen_time:5,attendance:90,pending_tasks:1,stress_level:2,burnout_risk:'Low'},
+      {study_hours:6,sleep_hours:6,screen_time:7,attendance:71,pending_tasks:2,stress_level:5,burnout_risk:'Moderate'},
+      {study_hours:2,sleep_hours:8,screen_time:4,attendance:91,pending_tasks:2,stress_level:4,burnout_risk:'Low'},
+      {study_hours:10,sleep_hours:4,screen_time:9,attendance:54,pending_tasks:7,stress_level:8,burnout_risk:'High'},
+      {study_hours:5,sleep_hours:7,screen_time:3,attendance:93,pending_tasks:2,stress_level:2,burnout_risk:'Low'},
+      {study_hours:4,sleep_hours:8,screen_time:3,attendance:92,pending_tasks:1,stress_level:2,burnout_risk:'Low'},
+      {study_hours:6,sleep_hours:7,screen_time:5,attendance:68,pending_tasks:4,stress_level:4,burnout_risk:'Moderate'},
+      {study_hours:6,sleep_hours:6,screen_time:4,attendance:84,pending_tasks:4,stress_level:4,burnout_risk:'Moderate'},
+      {study_hours:11,sleep_hours:4,screen_time:7,attendance:46,pending_tasks:6,stress_level:7,burnout_risk:'High'},
+      {study_hours:4,sleep_hours:9,screen_time:4,attendance:90,pending_tasks:2,stress_level:1,burnout_risk:'Low'},
+      {study_hours:4,sleep_hours:7,screen_time:5,attendance:81,pending_tasks:0,stress_level:3,burnout_risk:'Low'},
+      {study_hours:8,sleep_hours:5,screen_time:5,attendance:76,pending_tasks:3,stress_level:7,burnout_risk:'Moderate'},
+      {study_hours:5,sleep_hours:7,screen_time:7,attendance:70,pending_tasks:2,stress_level:7,burnout_risk:'Moderate'},
+      {study_hours:3,sleep_hours:9,screen_time:2,attendance:80,pending_tasks:2,stress_level:4,burnout_risk:'Low'},
+      {study_hours:5,sleep_hours:8,screen_time:3,attendance:97,pending_tasks:2,stress_level:4,burnout_risk:'Low'},
+      {study_hours:8,sleep_hours:5,screen_time:6,attendance:77,pending_tasks:2,stress_level:6,burnout_risk:'Moderate'},
+      {study_hours:4,sleep_hours:7,screen_time:3,attendance:89,pending_tasks:1,stress_level:3,burnout_risk:'Low'},
+      {study_hours:5,sleep_hours:8,screen_time:5,attendance:86,pending_tasks:2,stress_level:4,burnout_risk:'Low'},
+      {study_hours:5,sleep_hours:6,screen_time:6,attendance:70,pending_tasks:5,stress_level:4,burnout_risk:'Moderate'},
+      {study_hours:2,sleep_hours:8,screen_time:2,attendance:97,pending_tasks:2,stress_level:2,burnout_risk:'Low'},
+      {study_hours:4,sleep_hours:9,screen_time:2,attendance:82,pending_tasks:0,stress_level:2,burnout_risk:'Low'},
+      {study_hours:8,sleep_hours:4,screen_time:10,attendance:56,pending_tasks:4,stress_level:7,burnout_risk:'High'},
+      {study_hours:3,sleep_hours:8,screen_time:5,attendance:91,pending_tasks:0,stress_level:4,burnout_risk:'Low'},
+      {study_hours:8,sleep_hours:6,screen_time:7,attendance:81,pending_tasks:2,stress_level:7,burnout_risk:'Moderate'},
+      {study_hours:4,sleep_hours:8,screen_time:2,attendance:88,pending_tasks:0,stress_level:1,burnout_risk:'Low'},
+      {study_hours:5,sleep_hours:6,screen_time:4,attendance:69,pending_tasks:3,stress_level:5,burnout_risk:'Moderate'},
+      {study_hours:4,sleep_hours:7,screen_time:2,attendance:85,pending_tasks:0,stress_level:3,burnout_risk:'Low'},
+      {study_hours:9,sleep_hours:5,screen_time:8,attendance:59,pending_tasks:5,stress_level:10,burnout_risk:'High'}
+    ];
+
+    const model = {
+      trained: false,
+      classProfiles: {}
+    };
+
+    function trainModel() {
+      const classes = ['Low', 'Moderate', 'High'];
+      const features = ['study_hours', 'sleep_hours', 'screen_time', 'attendance', 'pending_tasks', 'stress_level'];
+
+      classes.forEach(label => {
+        const rows = demoDataset.filter(item => item.burnout_risk === label);
+        const averages = {};
+        features.forEach(feature => {
+          averages[feature] = rows.reduce((sum, row) => sum + row[feature], 0) / rows.length;
+        });
+        model.classProfiles[label] = {
+          count: rows.length,
+          averages
+        };
+      });
+
+      model.trained = true;
+    }
+
+    function getInputValues() {
+      return {
+        study_hours: Number(document.getElementById('studyHours').value) || 0,
+        sleep_hours: Number(document.getElementById('sleepHours').value) || 0,
+        screen_time: Number(document.getElementById('screenTime').value) || 0,
+        attendance: Number(document.getElementById('attendance').value) || 0,
+        pending_tasks: Number(document.getElementById('pendingTasks').value) || 0,
+        stress_level: Number(document.getElementById('stressLevel').value) || 0,
+      };
+    }
+
+    function weightedDistance(input, profile) {
+      return Math.sqrt(
+        Math.pow((input.study_hours - profile.averages.study_hours) * 1.2, 2) +
+        Math.pow((input.sleep_hours - profile.averages.sleep_hours) * 1.4, 2) +
+        Math.pow((input.screen_time - profile.averages.screen_time) * 1.0, 2) +
+        Math.pow(((input.attendance - profile.averages.attendance) / 10) * 1.1, 2) +
+        Math.pow((input.pending_tasks - profile.averages.pending_tasks) * 1.2, 2) +
+        Math.pow((input.stress_level - profile.averages.stress_level) * 1.5, 2)
+      );
+    }
+
+    function predictBurnout(input) {
+      if (!model.trained) trainModel();
+
+      const distances = Object.entries(model.classProfiles).map(([label, profile]) => ({
+        label,
+        distance: weightedDistance(input, profile),
+        profile
+      }));
+
+      distances.sort((a, b) => a.distance - b.distance);
+      return distances[0];
+    }
+
+    function openAssessment() {
+      document.getElementById('homeScreen').classList.remove('active');
+      document.getElementById('appScreen').classList.add('active');
+    }
+
+    function goHome() {
+      document.getElementById('appScreen').classList.remove('active');
+      document.getElementById('homeScreen').classList.add('active');
+    }
+
+    function updateSideCards(input) {
+      if (input.sleep_hours >= 7) document.getElementById('sleepQuality').textContent = 'Good';
+      else if (input.sleep_hours >= 5) document.getElementById('sleepQuality').textContent = 'Okay';
+      else document.getElementById('sleepQuality').textContent = 'Poor';
+
+      if (input.pending_tasks >= 6 || input.study_hours >= 9) document.getElementById('workloadTag').textContent = 'Heavy';
+      else if (input.pending_tasks >= 3 || input.study_hours >= 6) document.getElementById('workloadTag').textContent = 'Medium';
+      else document.getElementById('workloadTag').textContent = 'Normal';
+
+      if (input.stress_level >= 8) document.getElementById('stressZone').textContent = 'High';
+      else if (input.stress_level >= 5) document.getElementById('stressZone').textContent = 'Medium';
+      else document.getElementById('stressZone').textContent = 'Calm';
+    }
+
+    function analyzeBurnout() {
+      const input = getInputValues();
+      const prediction = predictBurnout(input);
+      updateSideCards(input);
+
+      const resultText = document.getElementById('resultText');
+      const statusBadge = document.getElementById('statusBadge');
+      const explanation = document.getElementById('explanation');
+      const meterFill = document.getElementById('meterFill');
+      const modelStatusText = document.getElementById('modelStatusText');
+
+      modelStatusText.textContent = `Model trained on 50 demo student records. Learned class profiles: Low (${model.classProfiles.Low.count}), Moderate (${model.classProfiles.Moderate.count}), High (${model.classProfiles.High.count}).`;
+
+      if (prediction.label === 'High') {
+        resultText.textContent = 'Fried 🔥';
+        statusBadge.textContent = 'High Risk';
+        statusBadge.style.background = 'linear-gradient(180deg, #ffc2c2, #ff9da0)';
+        statusBadge.style.color = '#7f1010';
+        meterFill.style.width = '90%';
+      } else if (prediction.label === 'Moderate') {
+        resultText.textContent = 'Half-Fried 😵';
+        statusBadge.textContent = 'Moderate Risk';
+        statusBadge.style.background = 'linear-gradient(180deg, #fff0aa, #ffe27b)';
+        statusBadge.style.color = '#744900';
+        meterFill.style.width = '60%';
+      } else {
+        resultText.textContent = 'Focused ✅';
+        statusBadge.textContent = 'Low Risk';
+        statusBadge.style.background = 'linear-gradient(180deg, #b8ffd0, #87efab)';
+        statusBadge.style.color = '#10522d';
+        meterFill.style.width = '28%';
+      }
+
+      explanation.textContent = `Predicted using learned dataset patterns. The input was closest to the ${prediction.label.toLowerCase()} burnout profile. That profile typically has study hours ${prediction.profile.averages.study_hours.toFixed(1)}, sleep ${prediction.profile.averages.sleep_hours.toFixed(1)}, screen time ${prediction.profile.averages.screen_time.toFixed(1)}, attendance ${prediction.profile.averages.attendance.toFixed(1)}%, pending tasks ${prediction.profile.averages.pending_tasks.toFixed(1)}, and stress level ${prediction.profile.averages.stress_level.toFixed(1)}.`;
+    }
+
+    function fillDemo() {
+      document.getElementById('studentName').value = 'Alex';
+      document.getElementById('studyHours').value = 8;
+      document.getElementById('sleepHours').value = 4;
+      document.getElementById('screenTime').value = 7;
+      document.getElementById('attendance').value = 68;
+      document.getElementById('pendingTasks').value = 5;
+      document.getElementById('stressLevel').value = 8;
+      analyzeBurnout();
+    }
+
+    function loadQuickDemoFromHome() {
+      openAssessment();
+      fillDemo();
+    }
+
+    function resetForm() {
+      document.getElementById('studentName').value = '';
+      document.getElementById('studyHours').value = '';
+      document.getElementById('sleepHours').value = '';
+      document.getElementById('screenTime').value = '';
+      document.getElementById('attendance').value = '';
+      document.getElementById('pendingTasks').value = '';
+      document.getElementById('stressLevel').value = '';
+      document.getElementById('resultText').textContent = 'Focused ✅';
+      document.getElementById('statusBadge').textContent = 'Low Risk';
+      document.getElementById('statusBadge').style.background = 'linear-gradient(180deg, #b6ffce, #89f2ad)';
+      document.getElementById('statusBadge').style.color = '#135327';
+      document.getElementById('meterFill').style.width = '26%';
+      document.getElementById('explanation').textContent = 'Enter student data and click Predict Burnout to run the demo predictive model.';
+      document.getElementById('sleepQuality').textContent = 'Good';
+      document.getElementById('workloadTag').textContent = 'Normal';
+      document.getElementById('stressZone').textContent = 'Calm';
+      document.getElementById('modelStatusText').textContent = 'Model trained on 50 demo student records. Prediction is based on learned class averages from the dataset.';
+    }
+
+    trainModel();
+  </script>
+</body>
+</html>
